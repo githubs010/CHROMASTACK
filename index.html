@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ChromaStack: Hexa Fusion — Official Game Website</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --dark: #0a0a1a;
+      --darker: #06060f;
+      --card: #111128;
+      --text: #F0F0FF;
+      --muted: #8888bb;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Nunito', sans-serif; background: var(--dark); color: var(--text); overflow-x: hidden; }
+
+    /* CANVAS 3D BG */
+    #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; width: 100%; z-index: 999;
+      background: rgba(10,10,26,0.88); backdrop-filter: blur(16px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 6%; border-bottom: 1px solid rgba(120,80,255,0.25);
+    }
+    .nav-logo {
+      font-family: 'Fredoka One', cursive; font-size: 1.7rem;
+      background: linear-gradient(90deg,#ff6bff,#6bafff,#6bffb8);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .nav-links { display:flex; gap:28px; list-style:none; }
+    .nav-links a { color:#aab; text-decoration:none; font-weight:700; font-size:.95rem; transition:color .3s; }
+    .nav-links a:hover { color:#fff; }
+    .nav-cta {
+      background: linear-gradient(135deg,#ff6bff,#6b8fff,#6bffb8);
+      color:#fff; border:none; padding:11px 28px; border-radius:50px;
+      font-family:'Nunito',sans-serif; font-weight:800; font-size:.95rem;
+      cursor:pointer; text-decoration:none; transition:transform .2s,box-shadow .3s;
+      box-shadow: 0 0 20px rgba(180,100,255,0.5);
+    }
+    .nav-cta:hover { transform:scale(1.06); box-shadow:0 0 35px rgba(180,100,255,0.8); }
+
+    /* HERO */
+    .hero {
+      min-height:100vh; display:flex; align-items:center; justify-content:center;
+      text-align:center; padding:130px 6% 80px; position:relative; z-index:1;
+    }
+    .hero-content { max-width:860px; position:relative; z-index:2; }
+    .hero-badge {
+      display:inline-block;
+      background:rgba(180,100,255,0.15); border:1px solid rgba(180,100,255,0.5);
+      color:#cc88ff; font-weight:700; font-size:.85rem; padding:7px 20px;
+      border-radius:50px; margin-bottom:28px; letter-spacing:2px; text-transform:uppercase;
+    }
+    .hero h1 {
+      font-family:'Fredoka One',cursive; font-size:clamp(3.5rem,9vw,7rem); line-height:1;
+      background:linear-gradient(135deg,#ffffff 0%,#ff6bff 35%,#6bafff 65%,#6bffb8 100%);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:20px;
+    }
+    .hero-sub { font-size:clamp(1rem,2.5vw,1.35rem); color:var(--muted); max-width:580px; margin:0 auto 48px; line-height:1.75; }
+    .hero-buttons { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; }
+    .btn-primary {
+      background:linear-gradient(135deg,#ff6bff,#6b8fff,#6bffb8);
+      color:#fff; padding:18px 42px; border-radius:50px; font-weight:800;
+      font-size:1.1rem; text-decoration:none; transition:transform .2s,box-shadow .3s;
+      box-shadow:0 4px 30px rgba(180,100,255,0.5);
+    }
+    .btn-primary:hover { transform:translateY(-4px); box-shadow:0 10px 40px rgba(180,100,255,0.7); }
+    .btn-secondary {
+      background:transparent; border:2px solid rgba(180,100,255,0.5);
+      color:#fff; padding:16px 40px; border-radius:50px; font-weight:800;
+      font-size:1.1rem; text-decoration:none; transition:all .3s;
+    }
+    .btn-secondary:hover { background:rgba(180,100,255,0.12); border-color:#cc88ff; }
+
+    /* 3D HEX BOARD CANVAS */
+    .hex-board-wrap {
+      margin-top:60px; display:flex; justify-content:center; align-items:center;
+    }
+    #hex-board { border-radius:24px; }
+
+    /* GLOW ORBS */
+    .orb {
+      position:absolute; border-radius:50%; filter:blur(80px); pointer-events:none; z-index:0;
+    }
+    .orb1 { width:500px; height:500px; background:rgba(255,107,255,0.12); top:-100px; left:-150px; }
+    .orb2 { width:400px; height:400px; background:rgba(107,175,255,0.1); top:200px; right:-100px; }
+    .orb3 { width:300px; height:300px; background:rgba(107,255,184,0.08); bottom:100px; left:30%; }
+
+    /* SECTION SHARED */
+    section { padding:100px 6%; position:relative; z-index:1; }
+    .section-label { text-align:center; color:#cc88ff; font-weight:700; letter-spacing:2px; text-transform:uppercase; font-size:.85rem; margin-bottom:12px; }
+    .section-title { text-align:center; font-family:'Fredoka One',cursive; font-size:clamp(2rem,5vw,3.2rem); margin-bottom:16px; }
+    .section-desc { text-align:center; color:var(--muted); font-size:1.05rem; max-width:600px; margin:0 auto 60px; line-height:1.7; }
+
+    /* STATS */
+    .stats-banner {
+      background:linear-gradient(135deg,#ff6bff22,#6b8fff22,#6bffb822);
+      border-top:1px solid rgba(180,100,255,0.2); border-bottom:1px solid rgba(180,100,255,0.2);
+      padding:60px 6%; display:flex; justify-content:center; flex-wrap:wrap; gap:48px; z-index:1; position:relative;
+    }
+    .stat-item { text-align:center; }
+    .stat-number {
+      font-family:'Fredoka One',cursive; font-size:3.2rem;
+      background:linear-gradient(135deg,#ff6bff,#6bafff,#6bffb8);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .stat-label { color:var(--muted); font-size:.95rem; font-weight:700; margin-top:4px; }
+
+    /* HOW TO PLAY */
+    #how-to-play { background:var(--darker); }
+    .steps-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:28px; max-width:1100px; margin:0 auto; }
+    .step-card {
+      background:linear-gradient(135deg,#1a1a3a,#12122a);
+      border-radius:24px; padding:36px 24px; text-align:center;
+      border:1px solid rgba(180,100,255,0.15); transition:all .3s;
+      position:relative; overflow:hidden;
+    }
+    .step-card::before {
+      content:''; position:absolute; top:-40px; left:-40px;
+      width:120px; height:120px; border-radius:50%;
+      background:radial-gradient(circle,rgba(180,100,255,0.15),transparent);
+    }
+    .step-card:hover { transform:translateY(-10px); border-color:rgba(180,100,255,0.5); box-shadow:0 20px 40px rgba(180,100,255,0.15); }
+    .step-number {
+      width:54px; height:54px; border-radius:50%;
+      background:linear-gradient(135deg,#ff6bff,#6b8fff,#6bffb8);
+      display:flex; align-items:center; justify-content:center;
+      font-family:'Fredoka One',cursive; font-size:1.5rem; margin:0 auto 18px;
+      box-shadow:0 4px 20px rgba(180,100,255,0.4);
+    }
+    .step-icon { font-size:2.4rem; margin-bottom:14px; }
+    .step-card h3 { font-size:1.1rem; margin-bottom:8px; color:#fff; }
+    .step-card p { color:var(--muted); font-size:.9rem; line-height:1.65; }
+
+    /* FEATURES */
+    #features { background:var(--dark); }
+    .features-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:24px; max-width:1200px; margin:0 auto; }
+    .feature-card {
+      border-radius:24px; padding:36px 28px; position:relative; overflow:hidden;
+      transition:all .3s; cursor:default;
+    }
+    .fc1 { background:linear-gradient(135deg,#ff6bff22,#ff6bff08); border:1px solid rgba(255,107,255,0.25); }
+    .fc2 { background:linear-gradient(135deg,#6bafff22,#6bafff08); border:1px solid rgba(107,175,255,0.25); }
+    .fc3 { background:linear-gradient(135deg,#6bffb822,#6bffb808); border:1px solid rgba(107,255,184,0.25); }
+    .fc4 { background:linear-gradient(135deg,#ffb86b22,#ffb86b08); border:1px solid rgba(255,184,107,0.25); }
+    .fc5 { background:linear-gradient(135deg,#ff6b6b22,#ff6b6b08); border:1px solid rgba(255,107,107,0.25); }
+    .fc6 { background:linear-gradient(135deg,#b86bff22,#b86bff08); border:1px solid rgba(184,107,255,0.25); }
+    .feature-card:hover { transform:translateY(-6px) scale(1.02); }
+    .fc1:hover { box-shadow:0 12px 40px rgba(255,107,255,0.2); }
+    .fc2:hover { box-shadow:0 12px 40px rgba(107,175,255,0.2); }
+    .fc3:hover { box-shadow:0 12px 40px rgba(107,255,184,0.2); }
+    .fc4:hover { box-shadow:0 12px 40px rgba(255,184,107,0.2); }
+    .fc5:hover { box-shadow:0 12px 40px rgba(255,107,107,0.2); }
+    .fc6:hover { box-shadow:0 12px 40px rgba(184,107,255,0.2); }
+    .feature-icon { font-size:2.6rem; margin-bottom:16px; }
+    .feature-card h3 { font-size:1.2rem; margin-bottom:10px; color:#fff; }
+    .feature-card p { color:var(--muted); font-size:.92rem; line-height:1.65; }
+
+    /* LIVE 3D BOARD DEMO SECTION */
+    #demo { background:var(--darker); text-align:center; }
+    #demo-canvas { border-radius:24px; box-shadow:0 0 60px rgba(180,100,255,0.3); }
+    .demo-label { color:var(--muted); font-size:.9rem; margin-top:16px; }
+
+    /* LEVELS */
+    #levels { background:var(--dark); }
+    .levels-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:28px; max-width:1100px; margin:0 auto; }
+    .level-group { background:linear-gradient(135deg,#1a1a3a,#12122a); border-radius:20px; padding:32px 28px; border:1px solid rgba(180,100,255,0.15); }
+    .level-group-title { font-family:'Fredoka One',cursive; font-size:1.45rem; margin-bottom:20px; display:flex; align-items:center; gap:12px; }
+    .level-badge { padding:4px 14px; border-radius:50px; font-size:.8rem; font-weight:700; }
+    .badge-easy { background:rgba(107,255,184,0.2); color:#6bffb8; }
+    .badge-medium { background:rgba(255,184,107,0.2); color:#ffb86b; }
+    .badge-hard { background:rgba(255,107,107,0.2); color:#ff6b6b; }
+    .level-item { display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .level-item:last-child { border-bottom:none; }
+    .level-num { font-weight:800; color:#cc88ff; font-size:1.05rem; min-width:32px; }
+    .level-info { flex:1; padding:0 16px; }
+    .level-info b { font-size:.95rem; color:#fff; }
+    .level-info span { display:block; font-size:.82rem; color:var(--muted); }
+    .level-time { background:rgba(180,100,255,0.15); padding:5px 12px; border-radius:50px; font-size:.8rem; font-weight:700; color:#cc88ff; }
+
+    /* WORLDS */
+    #worlds { background:var(--darker); }
+    .worlds-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:28px; max-width:1100px; margin:0 auto; }
+    .world-card { border-radius:28px; padding:52px 36px; text-align:center; transition:transform .3s,box-shadow .3s; position:relative; overflow:hidden; }
+    .world-card:hover { transform:translateY(-8px); }
+    .world-pastel { background:linear-gradient(135deg,#ffd6f5,#c3f7e0,#f5ffc3); }
+    .world-ocean { background:linear-gradient(135deg,#001f4d,#003a7a,#006994); }
+    .world-neon { background:linear-gradient(135deg,#0d001a,#1a0033,#001a0d); border:1px solid rgba(180,100,255,0.3); }
+    .world-neon::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,107,255,0.05),rgba(107,255,184,0.05)); }
+    .world-emoji { font-size:4rem; margin-bottom:18px; display:block; }
+    .world-card h3 { font-family:'Fredoka One',cursive; font-size:1.8rem; margin-bottom:10px; }
+    .world-pastel h3,.world-pastel p { color:#1a0a2e; }
+    .world-ocean h3 { color:#fff; } .world-ocean p { color:rgba(255,255,255,.75); }
+    .world-neon h3 { background:linear-gradient(90deg,#ff6bff,#6bffb8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .world-neon p { color:var(--muted); }
+    .world-card p { font-size:.95rem; line-height:1.65; }
+    .world-levels { display:inline-block; margin-top:18px; padding:6px 22px; border-radius:50px; font-weight:700; font-size:.85rem; }
+    .world-pastel .world-levels { background:rgba(26,10,46,0.12); color:#1a0a2e; }
+    .world-ocean .world-levels { background:rgba(255,255,255,0.15); color:#fff; }
+    .world-neon .world-levels { background:rgba(180,100,255,0.2); color:#cc88ff; }
+
+    /* POWER-UPS */
+    #powerups { background:var(--dark); }
+    .powerups-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:24px; max-width:1100px; margin:0 auto; }
+    .powerup-card {
+      border-radius:20px; padding:36px 20px; text-align:center;
+      transition:all .3s; cursor:default; position:relative; overflow:hidden;
+    }
+    .pu1 { background:linear-gradient(135deg,#ff6b6b22,#ff6b6b0a); border:1px solid rgba(255,107,107,0.3); }
+    .pu2 { background:linear-gradient(135deg,#ffb86b22,#ffb86b0a); border:1px solid rgba(255,184,107,0.3); }
+    .pu3 { background:linear-gradient(135deg,#6bafff22,#6bafff0a); border:1px solid rgba(107,175,255,0.3); }
+    .pu4 { background:linear-gradient(135deg,#b86bff22,#b86bff0a); border:1px solid rgba(184,107,255,0.3); }
+    .pu5 { background:linear-gradient(135deg,#6bffb822,#6bffb80a); border:1px solid rgba(107,255,184,0.3); }
+    .powerup-card:hover { transform:scale(1.06); }
+    .pu1:hover { box-shadow:0 0 30px rgba(255,107,107,0.3); }
+    .pu2:hover { box-shadow:0 0 30px rgba(255,184,107,0.3); }
+    .pu3:hover { box-shadow:0 0 30px rgba(107,175,255,0.3); }
+    .pu4:hover { box-shadow:0 0 30px rgba(184,107,255,0.3); }
+    .pu5:hover { box-shadow:0 0 30px rgba(107,255,184,0.3); }
+    .powerup-icon { font-size:3rem; margin-bottom:14px; }
+    .powerup-card h3 { font-size:1.1rem; margin-bottom:8px; color:#fff; }
+    .powerup-card p { color:var(--muted); font-size:.88rem; line-height:1.55; }
+
+    /* OBSTACLES */
+    #obstacles { background:var(--darker); }
+    .obstacles-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:24px; max-width:1200px; margin:0 auto; }
+    .obs-card {
+      display:flex; align-items:flex-start; gap:18px;
+      background:linear-gradient(135deg,#1a1a3a,#12122a);
+      border-radius:18px; padding:24px 22px;
+      border:1px solid rgba(180,100,255,0.12); transition:all .3s;
+    }
+    .obs-card:hover { transform:translateX(6px); border-color:rgba(180,100,255,0.4); }
+    .obs-icon { font-size:2.2rem; min-width:48px; }
+    .obs-card h4 { font-size:1rem; margin-bottom:6px; color:#fff; }
+    .obs-card p { color:var(--muted); font-size:.86rem; line-height:1.55; }
+    .obs-level { display:inline-block; background:rgba(180,100,255,0.15); color:#cc88ff; padding:2px 10px; border-radius:50px; font-size:.75rem; font-weight:700; margin-top:6px; }
+
+    /* DOWNLOAD */
+    #download { text-align:center; padding:130px 6%; position:relative; z-index:1; }
+    #download::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at center,rgba(180,100,255,0.08) 0%,transparent 70%); pointer-events:none; }
+    .download-title {
+      font-family:'Fredoka One',cursive; font-size:clamp(2.5rem,7vw,5rem);
+      background:linear-gradient(135deg,#fff,#ff6bff,#6bafff,#6bffb8);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:20px;
+    }
+    .download-sub { color:var(--muted); font-size:1.1rem; margin-bottom:48px; }
+    .free-badge {
+      display:inline-block;
+      background:linear-gradient(135deg,#6bffb8,#6bafff);
+      color:#0a0a1a; font-weight:800; font-size:.95rem;
+      padding:10px 28px; border-radius:50px; margin-bottom:36px;
+      box-shadow:0 0 30px rgba(107,255,184,0.4);
+    }
+    .store-buttons { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; }
+    .store-btn {
+      display:flex; align-items:center; gap:16px;
+      background:rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.12);
+      padding:18px 36px; border-radius:18px;
+      text-decoration:none; color:#fff; transition:all .3s; min-width:210px;
+    }
+    .store-btn:hover { background:rgba(180,100,255,0.15); border-color:rgba(180,100,255,0.5); transform:translateY(-4px); box-shadow:0 8px 30px rgba(180,100,255,0.2); }
+    .store-icon { font-size:2.2rem; }
+    .store-text { text-align:left; }
+    .store-text small { display:block; color:var(--muted); font-size:.75rem; }
+    .store-text strong { font-size:1.15rem; }
+
+    /* FOOTER */
+    footer {
+      background:var(--darker); border-top:1px solid rgba(180,100,255,0.15);
+      padding:48px 6%; display:flex; justify-content:space-between;
+      align-items:center; flex-wrap:wrap; gap:24px; position:relative; z-index:1;
+    }
+    .footer-logo { font-family:'Fredoka One',cursive; font-size:1.6rem; background:linear-gradient(90deg,#ff6bff,#6bafff,#6bffb8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .footer-links { display:flex; gap:24px; flex-wrap:wrap; }
+    .footer-links a { color:var(--muted); text-decoration:none; font-size:.9rem; transition:color .3s; }
+    .footer-links a:hover { color:#fff; }
+    .footer-copy { color:var(--muted); font-size:.85rem; }
+
+    @media(max-width:768px){ .nav-links{display:none;} }
+  </style>
+</head>
+<body>
+
+<!-- FLOATING 3D BACKGROUND -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="nav-logo">🔷 ChromaStack</div>
+  <ul class="nav-links">
+    <li><a href="#how-to-play">How to Play</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#demo">Live Board</a></li>
+    <li><a href="#levels">Levels</a></li>
+    <li><a href="#worlds">Worlds</a></li>
+    <li><a href="#download">Download</a></li>
+  </ul>
+  <a href="#download" class="nav-cta">▶ Play Free</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+  <div class="hero-content">
+    <div class="hero-badge">✨ New Hybrid Puzzle Game 2026</div>
+    <h1>ChromaStack<br/>Hexa Fusion</h1>
+    <p class="hero-sub">Sort. Stack. Fuse. Clear. — A hybrid hexagonal puzzle where every move triggers a breathtaking chain reaction of color clears.</p>
+    <div class="hero-buttons">
+      <a href="#download" class="btn-primary">🎮 Play Free Now</a>
+      <a href="#demo" class="btn-secondary">▶ See Live Board</a>
+    </div>
+    <div class="hex-board-wrap">
+      <canvas id="hex-board" width="520" height="300"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BANNER -->
+<div class="stats-banner">
+  <div class="stat-item"><div class="stat-number">10</div><div class="stat-label">Unique Levels</div></div>
+  <div class="stat-item"><div class="stat-number">5</div><div class="stat-label">Power-Ups</div></div>
+  <div class="stat-item"><div class="stat-number">7</div><div class="stat-label">Obstacle Types</div></div>
+  <div class="stat-item"><div class="stat-number">3</div><div class="stat-label">Game Worlds</div></div>
+  <div class="stat-item"><div class="stat-number">100%</div><div class="stat-label">Free to Play</div></div>
+</div>
+
+<!-- HOW TO PLAY -->
+<section id="how-to-play">
+  <div class="section-label">Getting Started</div>
+  <h2 class="section-title">How to Play</h2>
+  <p class="section-desc">Master the basics in 30 seconds. Spend weeks discovering deep strategic combos.</p>
+  <div class="steps-grid">
+    <div class="step-card"><div class="step-number">1</div><div class="step-icon">👆</div><h3>Drag & Place</h3><p>Drag colorful hex tile stacks from your tray and drop them onto any empty slot on the 3D board.</p></div>
+    <div class="step-card"><div class="step-number">2</div><div class="step-icon">🔷</div><h3>Auto-Stack</h3><p>Adjacent same-color tiles magnetically snap and merge with a deeply satisfying ASMR click.</p></div>
+    <div class="step-card"><div class="step-number">3</div><div class="step-icon">💥</div><h3>Clear & Score</h3><p>Reach 10+ same-color tiles — the stack auto-clears with a beautiful particle burst explosion!</p></div>
+    <div class="step-card"><div class="step-number">4</div><div class="step-icon">⚡</div><h3>Chain Combos</h3><p>One smart placement cascades into 3–5 auto-clears. Hit COMBO x4 to charge your Color Bomb!</p></div>
+    <div class="step-card"><div class="step-number">5</div><div class="step-icon">⭐</div><h3>Earn Stars</h3><p>Meet your goal to win 1–3 stars. No power-ups + under 3 minutes = Perfect 3-Star run!</p></div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-label">What's Inside</div>
+  <h2 class="section-title">5 Unique Features</h2>
+  <p class="section-desc">Every feature is crafted to make ChromaStack more satisfying, strategic, and endlessly replayable.</p>
+  <div class="features-grid">
+    <div class="feature-card fc1"><div class="feature-icon">🔨</div><h3>Special Power-Ups</h3><p>Hammer, Rainbow Tile, Swap, Color Bomb, and Undo — 5 precision tools to conquer impossible boards without breaking your flow.</p></div>
+    <div class="feature-card fc2"><div class="feature-icon">🧩</div><h3>Unique Tile Behaviours</h3><p>Fusion Tiles, Shadow Tiles, Bomb Tiles, Conveyor Slots — strategic obstacles that no single reference game has ever combined.</p></div>
+    <div class="feature-card fc3"><div class="feature-icon">⚡</div><h3>Combo Chain Reactions</h3><p>One perfect placement cascades into 3–5 automatic clears. The domino effect creates the most jaw-dropping moments in puzzle gaming.</p></div>
+    <div class="feature-card fc4"><div class="feature-icon">🏆</div><h3>Progression Meta</h3><p>Mosaic collections, daily missions, star ratings, weekly events, and exclusive unlocks keep your sessions fresh every single day.</p></div>
+    <div class="feature-card fc5"><div class="feature-icon">🧠</div><h3>Adaptive Challenge</h3><p>Smart AI reads your play style — silently eases obstacles when you're stuck, and unlocks Expert Mode when you dominate.</p></div>
+    <div class="feature-card fc6"><div class="feature-icon">🌀</div><h3>360° Rotating 3D Board</h3><p>Rotate the full 3D hexagonal board to plan placements from every angle — spatial strategy meets satisfying puzzle flow.</p></div>
+  </div>
+</section>
+
+<!-- LIVE 3D BOARD DEMO -->
+<section id="demo">
+  <div class="section-label">Interactive Demo</div>
+  <h2 class="section-title">Live 3D Game Board</h2>
+  <p class="section-desc">Watch the hexagonal game board in action — tiles stack, merge, and clear in real time.</p>
+  <div style="display:flex;justify-content:center;">
+    <canvas id="demo-canvas" width="600" height="500"></canvas>
+  </div>
+  <p class="demo-label">🔄 Auto-animating board with real game tile colors and 3D depth</p>
+</section>
+
+<!-- LEVELS -->
+<section id="levels">
+  <div class="section-label">Level Design</div>
+  <h2 class="section-title">10 Hand-Crafted Levels</h2>
+  <p class="section-desc">3 Easy + 4 Medium + 3 Hard. Each level delivers 2–5 minutes of pure puzzle satisfaction.</p>
+  <div class="levels-grid">
+    <div class="level-group">
+      <div class="level-group-title">🌱 Easy <span class="level-badge badge-easy">Beginner</span></div>
+      <div class="level-item"><div class="level-num">L1</div><div class="level-info"><b>Basic Merge</b><span>3 colors · No obstacles · Goal: 20 tiles</span></div><div class="level-time">2 min</div></div>
+      <div class="level-item"><div class="level-num">L2</div><div class="level-info"><b>Deep Stacks</b><span>4 colors · Deeper stacks · Goal: 30 tiles</span></div><div class="level-time">2 min</div></div>
+      <div class="level-item"><div class="level-num">L3</div><div class="level-info"><b>First Combo</b><span>Combo chains introduced · Goal: 40 tiles</span></div><div class="level-time">3 min</div></div>
+    </div>
+    <div class="level-group">
+      <div class="level-group-title">🔥 Medium <span class="level-badge badge-medium">Intermediate</span></div>
+      <div class="level-item"><div class="level-num">L4</div><div class="level-info"><b>Frozen Board</b><span>Ice Tiles · Goal: 50 tiles</span></div><div class="level-time">3 min</div></div>
+      <div class="level-item"><div class="level-num">L5</div><div class="level-info"><b>Locked Away</b><span>Locked Tiles + Undo · Goal: 55 tiles</span></div><div class="level-time">3 min</div></div>
+      <div class="level-item"><div class="level-num">L6</div><div class="level-info"><b>Bomb Rush</b><span>Bomb Tiles + Hammer · Goal: 60 tiles</span></div><div class="level-time">4 min</div></div>
+      <div class="level-item"><div class="level-num">L7</div><div class="level-info"><b>Moving Maze</b><span>Sticky + Conveyor Slots · Goal: 65 tiles</span></div><div class="level-time">4 min</div></div>
+    </div>
+    <div class="level-group">
+      <div class="level-group-title">💀 Hard <span class="level-badge badge-hard">Expert</span></div>
+      <div class="level-item"><div class="level-num">L8</div><div class="level-info"><b>Shadow Play</b><span>Shadow Tiles + Full Combos · Goal: 75 tiles</span></div><div class="level-time">4 min</div></div>
+      <div class="level-item"><div class="level-num">L9</div><div class="level-info"><b>Fusion Zone</b><span>Fusion Tiles + Color Bomb · Goal: 85 tiles</span></div><div class="level-time">5 min</div></div>
+      <div class="level-item"><div class="level-num">L10</div><div class="level-info"><b>Full Chaos</b><span>ALL mechanics combined · Goal: 100 tiles</span></div><div class="level-time">5 min</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- WORLDS -->
+<section id="worlds">
+  <div class="section-label">Game Worlds</div>
+  <h2 class="section-title">3 Beautiful Worlds</h2>
+  <p class="section-desc">Each world delivers a completely fresh visual theme, soundtrack, and atmospheric experience.</p>
+  <div class="worlds-grid">
+    <div class="world-card world-pastel"><span class="world-emoji">🌸</span><h3>Pastel Garden</h3><p>Soft pinks and mint greens. A calm, inviting world perfect for easing into the game mechanics.</p><div class="world-levels">Levels 1–3 · Easy</div></div>
+    <div class="world-card world-ocean"><span class="world-emoji">🌊</span><h3>Ocean Depth</h3><p>Deep teal and navy mystery. Your focus sharpens as obstacles multiply beneath the surface.</p><div class="world-levels">Levels 4–7 · Medium</div></div>
+    <div class="world-card world-neon"><span class="world-emoji">⚡</span><h3>Neon Night</h3><p>Electric neon blazing on deep dark backgrounds. Maximum intensity for the ultimate challenge.</p><div class="world-levels">Levels 8–10 · Hard</div></div>
+  </div>
+</section>
+
+<!-- OBSTACLES -->
+<section id="obstacles">
+  <div class="section-label">Know Your Enemy</div>
+  <h2 class="section-title">7 Obstacle Types</h2>
+  <p class="section-desc">Each obstacle is introduced one at a time — learn, adapt, and master every challenge.</p>
+  <div class="obstacles-grid">
+    <div class="obs-card"><div class="obs-icon">🧊</div><div><h4>Ice Tile</h4><p>Frozen and unmergeable until you melt it by clearing 2 adjacent same-color stacks.</p><span class="obs-level">Introduced Level 4</span></div></div>
+    <div class="obs-card"><div class="obs-icon">🔒</div><div><h4>Locked Tile</h4><p>Chained in place — unlock it by clearing matching colored tiles alongside it.</p><span class="obs-level">Introduced Level 5</span></div></div>
+    <div class="obs-card"><div class="obs-icon">💣</div><div><h4>Bomb Tile</h4><p>3-move countdown. Explodes and destroys surrounding stacks if you don't clear it in time.</p><span class="obs-level">Introduced Level 6</span></div></div>
+    <div class="obs-card"><div class="obs-icon">🍯</div><div><h4>Sticky Tile</h4><p>Attached to its neighbor — separate it by clearing the adjacent tile first before merging.</p><span class="obs-level">Introduced Level 7</span></div></div>
+    <div class="obs-card"><div class="obs-icon">🌑</div><div><h4>Shadow Tile</h4><p>Color hidden until an adjacent tile is placed — memory and deduction skills required.</p><span class="obs-level">Introduced Level 8</span></div></div>
+    <div class="obs-card"><div class="obs-icon">🔀</div><div><h4>Fusion Tile</h4><p>Dual-color tile that counts as two colors — must be cleared separately for each color.</p><span class="obs-level">Introduced Level 9</span></div></div>
+    <div class="obs-card"><div class="obs-icon">🔄</div><div><h4>Conveyor Slot</h4><p>A board slot that physically rotates position every 5 seconds — timing is everything.</p><span class="obs-level">Introduced Level 7</span></div></div>
+  </div>
+</section>
+
+<!-- POWER-UPS -->
+<section id="powerups">
+  <div class="section-label">Your Arsenal</div>
+  <h2 class="section-title">5 Power-Ups</h2>
+  <p class="section-desc">Five powerful tools to transform impossible boards into satisfying victories.</p>
+  <div class="powerups-grid">
+    <div class="powerup-card pu1"><div class="powerup-icon">🔨</div><h3>Hammer</h3><p>Instantly destroy any single tile stack on the entire board.</p></div>
+    <div class="powerup-card pu2"><div class="powerup-icon">🌈</div><h3>Rainbow Tile</h3><p>Wild card tile that matches any color for a single merge event.</p></div>
+    <div class="powerup-card pu3"><div class="powerup-icon">🔄</div><h3>Swap</h3><p>Exchange the positions of any two tile stacks on the board.</p></div>
+    <div class="powerup-card pu4"><div class="powerup-icon">💣</div><h3>Color Bomb</h3><p>Clears ALL tiles of your chosen color in one massive explosion.</p></div>
+    <div class="powerup-card pu5"><div class="powerup-icon">↩️</div><h3>Undo</h3><p>Reverse your last move completely. 3 free uses per level.</p></div>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<section id="download">
+  <div class="free-badge">✅ 100% Free to Play — No Paywalls</div>
+  <h2 class="download-title">Ready to Stack<br/>& Fuse?</h2>
+  <p class="download-sub">Download ChromaStack: Hexa Fusion and start your journey. Available on Android & iOS.</p>
+  <div class="store-buttons">
+    <a href="#" class="store-btn"><div class="store-icon">🤖</div><div class="store-text"><small>GET IT ON</small><strong>Google Play</strong></div></a>
+    <a href="#" class="store-btn"><div class="store-icon">🍎</div><div class="store-text"><small>DOWNLOAD ON THE</small><strong>App Store</strong></div></a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">🔷 ChromaStack: Hexa Fusion</div>
+  <div class="footer-links">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms of Use</a>
+    <a href="#">Contact</a>
+    <a href="#">Support</a>
+  </div>
+  <div class="footer-copy">© 2026 ChromaStack: Hexa Fusion. All rights reserved.</div>
+</footer>
+
+<!-- ════════════════════════════════════════════
+     3D CANVAS SCRIPTS
+════════════════════════════════════════════ -->
+<script>
+// ── FLOATING 3D HEX BG ──────────────────────
+(function(){
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, hexes = [];
+  const COLORS = ['#ff6bff','#6bafff','#6bffb8','#ffb86b','#ff6b6b','#b86bff','#6bffff','#ffff6b'];
+
+  function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+  resize(); window.addEventListener('resize',resize);
+
+  function hexPath(cx,cy,r,ctx3d,color,depth){
+    // 3D hex: top face + side shadow
+    const pts=[];
+    for(let i=0;i<6;i++){
+      const a=Math.PI/180*(60*i-30);
+      pts.push([cx+r*Math.cos(a), cy+r*Math.sin(a)]);
+    }
+    // side (3D depth effect)
+    ctx3d.beginPath();
+    ctx3d.moveTo(pts[3][0],pts[3][1]);
+    ctx3d.lineTo(pts[4][0],pts[4][1]);
+    ctx3d.lineTo(pts[4][0]+depth,pts[4][1]+depth*0.6);
+    ctx3d.lineTo(pts[3][0]+depth,pts[3][1]+depth*0.6);
+    ctx3d.closePath();
+    ctx3d.fillStyle=shadeColor(color,-60);
+    ctx3d.fill();
+
+    ctx3d.beginPath();
+    ctx3d.moveTo(pts[4][0],pts[4][1]);
+    ctx3d.lineTo(pts[5][0],pts[5][1]);
+    ctx3d.lineTo(pts[5][0]+depth,pts[5][1]+depth*0.6);
+    ctx3d.lineTo(pts[4][0]+depth,pts[4][1]+depth*0.6);
+    ctx3d.closePath();
+    ctx3d.fillStyle=shadeColor(color,-40);
+    ctx3d.fill();
+
+    // top face
+    ctx3d.beginPath();
+    ctx3d.moveTo(pts[0][0],pts[0][1]);
+    for(let i=1;i<6;i++) ctx3d.lineTo(pts[i][0],pts[i][1]);
+    ctx3d.closePath();
+    const grad=ctx3d.createRadialGradient(cx-r*.2,cy-r*.2,r*.05,cx,cy,r);
+    grad.addColorStop(0,lightenColor(color,60));
+    grad.addColorStop(1,color);
+    ctx3d.fillStyle=grad;
+    ctx3d.fill();
+    ctx3d.strokeStyle='rgba(255,255,255,0.08)';
+    ctx3d.lineWidth=.8;
+    ctx3d.stroke();
+  }
+
+  function shadeColor(hex,pct){
+    const n=parseInt(hex.slice(1),16);
+    const r=Math.max(0,Math.min(255,(n>>16)+(pct)));
+    const g=Math.max(0,Math.min(255,((n>>8)&0xff)+(pct)));
+    const b=Math.max(0,Math.min(255,(n&0xff)+(pct)));
+    return `rgb(${r},${g},${b})`;
+  }
+  function lightenColor(hex,pct){ return shadeColor(hex,pct); }
+
+  for(let i=0;i<28;i++){
+    hexes.push({
+      x:Math.random()*1920, y:Math.random()*1080,
+      r:Math.random()*22+10, color:COLORS[i%COLORS.length],
+      vx:(Math.random()-.5)*.4, vy:(Math.random()-.5)*.4,
+      alpha:Math.random()*.25+.08, rot:Math.random()*Math.PI*2,
+      vrot:(Math.random()-.5)*.01
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    hexes.forEach(h=>{
+      ctx.save();
+      ctx.globalAlpha=h.alpha;
+      ctx.translate(h.x,h.y);
+      ctx.rotate(h.rot);
+      hexPath(0,0,h.r,ctx,h.color,h.r*.35);
+      ctx.restore();
+      h.x+=h.vx; h.y+=h.vy; h.rot+=h.vrot;
+      if(h.x<-60)h.x=W+60; if(h.x>W+60)h.x=-60;
+      if(h.y<-60)h.y=H+60; if(h.y>H+60)h.y=-60;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── HERO HEX BOARD (small animated) ─────────
+(function(){
+  const canvas=document.getElementById('hex-board');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const COLORS=['#ff6bff','#6bafff','#6bffb8','#ffb86b','#ff6b6b','#b86bff'];
+  const R=32, DEPTH=10;
+
+  // 19-slot hex board layout (offset grid)
+  const layout=[];
+  const cols=[3,4,5,4,3]; let row=0;
+  cols.forEach((c,ri)=>{
+    const rowW=(c-1)*R*1.8;
+    const startX=W/2-rowW/2;
+    const y=60+ri*R*1.55;
+    for(let ci=0;ci<c;ci++){
+      layout.push({x:startX+ci*R*1.8, y, color:COLORS[Math.floor(Math.random()*COLORS.length)], stackH:Math.floor(Math.random()*4)+1, phase:Math.random()*Math.PI*2});
+    }
+  });
+
+  function drawHex3D(cx,cy,r,color,stackH,t,phase){
+    const bob=Math.sin(t*.8+phase)*3;
+    const cy2=cy+bob;
+    const depth=DEPTH;
+    // draw stack layers
+    for(let s=stackH;s>=1;s--){
+      const lyOff=s*5;
+      const pts=[];
+      for(let i=0;i<6;i++){
+        const a=Math.PI/180*(60*i-30);
+        pts.push([cx+r*Math.cos(a), cy2-lyOff+r*Math.sin(a)]);
+      }
+      // right side
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0],pts[0][1]);
+      ctx.lineTo(pts[1][0],pts[1][1]);
+      ctx.lineTo(pts[1][0],pts[1][1]+depth);
+      ctx.lineTo(pts[0][0],pts[0][1]+depth);
+      ctx.closePath();
+      ctx.fillStyle=shadeHex(color,-50); ctx.fill();
+      // left side
+      ctx.beginPath();
+      ctx.moveTo(pts[1][0],pts[1][1]);
+      ctx.lineTo(pts[2][0],pts[2][1]);
+      ctx.lineTo(pts[2][0],pts[2][1]+depth);
+      ctx.lineTo(pts[1][0],pts[1][1]+depth);
+      ctx.closePath();
+      ctx.fillStyle=shadeHex(color,-30); ctx.fill();
+      // top face
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0],pts[0][1]);
+      for(let i=1;i<6;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+      ctx.closePath();
+      const g=ctx.createRadialGradient(cx-r*.15,cy2-lyOff-r*.15,r*.05,cx,cy2-lyOff,r);
+      g.addColorStop(0,lightenHex(color,70));
+      g.addColorStop(.5,color);
+      g.addColorStop(1,shadeHex(color,-20));
+      ctx.fillStyle=g;
+      ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.15)'; ctx.lineWidth=.8; ctx.stroke();
+    }
+  }
+
+  function shadeHex(hex,pct){
+    const n=parseInt(hex.slice(1),16);
+    const r2=Math.max(0,Math.min(255,(n>>16)+pct));
+    const g2=Math.max(0,Math.min(255,((n>>8)&0xff)+pct));
+    const b2=Math.max(0,Math.min(255,(n&0xff)+pct));
+    return `rgb(${r2},${g2},${b2})`;
+  }
+  function lightenHex(hex,pct){return shadeHex(hex,pct);}
+
+  let t=0, animFrame;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // board glow bg
+    const bgGrad=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,220);
+    bgGrad.addColorStop(0,'rgba(180,100,255,0.06)');
+    bgGrad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=bgGrad; ctx.fillRect(0,0,W,H);
+    layout.forEach(slot=>{
+      drawHex3D(slot.x,slot.y,R,slot.color,slot.stackH,t,slot.phase);
+    });
+    t+=.03;
+    // randomly swap a color every 2s
+    requestAnimationFrame(draw);
+  }
+  setInterval(()=>{
+    const idx=Math.floor(Math.random()*layout.length);
+    layout[idx].color=COLORS[Math.floor(Math.random()*COLORS.length)];
+    layout[idx].stackH=Math.floor(Math.random()*4)+1;
+  },2000);
+  draw();
+})();
+
+// ── DEMO SECTION — FULL 3D BOARD ────────────
+(function(){
+  const canvas=document.getElementById('demo-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const COLORS=['#ff6bff','#6bafff','#6bffb8','#ffb86b','#ff6b6b','#b86bff','#6bffff'];
+  const LABELS=['🧊','🔒','💣','','','',''];
+  const R=36, DEPTH=14;
+
+  const layout=[];
+  const cols=[3,4,5,4,3];
+  cols.forEach((c,ri)=>{
+    const rowW=(c-1)*R*2.0;
+    const startX=W/2-rowW/2;
+    const y=80+ri*R*1.72;
+    for(let ci=0;ci<c;ci++){
+      layout.push({
+        x:startX+ci*R*2.0, y,
+        color:COLORS[Math.floor(Math.random()*COLORS.length)],
+        stackH:Math.floor(Math.random()*3)+1,
+        phase:Math.random()*Math.PI*2,
+        obstacle: Math.random()<0.15 ? LABELS[Math.floor(Math.random()*3)] : '',
+        clearing:false, clearAlpha:1, clearTimer:0
+      });
+    }
+  });
+
+  function drawHex3D(cx,cy,r,color,stackH,t,phase,obstacle,clearAlpha){
+    const bob=Math.sin(t*.7+phase)*4;
+    const cy2=cy+bob;
+    ctx.globalAlpha=clearAlpha;
+    for(let s=stackH;s>=1;s--){
+      const lyOff=s*6;
+      const pts=[];
+      for(let i=0;i<6;i++){
+        const a=Math.PI/180*(60*i-30);
+        pts.push([cx+r*Math.cos(a), cy2-lyOff+r*Math.sin(a)]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0],pts[0][1]);ctx.lineTo(pts[1][0],pts[1][1]);
+      ctx.lineTo(pts[1][0],pts[1][1]+DEPTH);ctx.lineTo(pts[0][0],pts[0][1]+DEPTH);
+      ctx.closePath(); ctx.fillStyle=shade(color,-55); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(pts[1][0],pts[1][1]);ctx.lineTo(pts[2][0],pts[2][1]);
+      ctx.lineTo(pts[2][0],pts[2][1]+DEPTH);ctx.lineTo(pts[1][0],pts[1][1]+DEPTH);
+      ctx.closePath(); ctx.fillStyle=shade(color,-35); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0],pts[0][1]);
+      for(let i=1;i<6;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+      ctx.closePath();
+      const g=ctx.createRadialGradient(cx-r*.2,cy2-lyOff-r*.2,r*.05,cx,cy2-lyOff,r);
+      g.addColorStop(0,lighten(color,80));
+      g.addColorStop(.5,color);
+      g.addColorStop(1,shade(color,-25));
+      ctx.fillStyle=g; ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=1; ctx.stroke();
+    }
+    if(obstacle){
+      ctx.globalAlpha=clearAlpha;
+      ctx.font=`${r*.7}px serif`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(obstacle,cx,cy2-stackH*6-r*.1);
+    }
+    // glow ring on top
+    ctx.globalAlpha=clearAlpha*.25;
+    const glow=ctx.createRadialGradient(cx,cy2-stackH*6,r*.3,cx,cy2-stackH*6,r*.9);
+    glow.addColorStop(0,lighten(color,100));
+    glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.beginPath();
+    for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);i===0?ctx.moveTo(cx+r*Math.cos(a),cy2-stackH*6+r*Math.sin(a)):ctx.lineTo(cx+r*Math.cos(a),cy2-stackH*6+r*Math.sin(a));}
+    ctx.closePath(); ctx.fillStyle=glow; ctx.fill();
+    ctx.globalAlpha=1;
+  }
+
+  function shade(hex,p){
+    const n=parseInt(hex.slice(1),16);
+    return `rgb(${Math.max(0,Math.min(255,(n>>16)+p))},${Math.max(0,Math.min(255,((n>>8)&0xff)+p))},${Math.max(0,Math.min(255,(n&0xff)+p))})`;
+  }
+  function lighten(hex,p){return shade(hex,p);}
+
+  // particle system
+  const particles=[];
+  function burst(cx,cy,color){
+    for(let i=0;i<20;i++){
+      const angle=Math.random()*Math.PI*2;
+      const speed=Math.random()*4+1;
+      particles.push({x:cx,y:cy,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,color,life:1,r:Math.random()*5+2});
+    }
+  }
+
+  let t=0;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // dark bg gradient
+    const bg=ctx.createRadialGradient(W/2,H/2,20,W/2,H/2,320);
+    bg.addColorStop(0,'rgba(30,10,60,0.95)');
+    bg.addColorStop(1,'rgba(6,6,15,0.98)');
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+    // grid glow
+    layout.forEach(slot=>{
+      const g2=ctx.createRadialGradient(slot.x,slot.y,5,slot.x,slot.y,R*1.5);
+      g2.addColorStop(0,'rgba(180,100,255,0.04)');
+      g2.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=g2; ctx.beginPath();
+      for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);i===0?ctx.moveTo(slot.x+R*1.1*Math.cos(a),slot.y+R*1.1*Math.sin(a)):ctx.lineTo(slot.x+R*1.1*Math.cos(a),slot.y+R*1.1*Math.sin(a));}
+      ctx.closePath(); ctx.fill();
+    });
+
+    layout.forEach(slot=>{
+      if(slot.clearing){
+        slot.clearTimer++;
+        slot.clearAlpha=Math.max(0,1-slot.clearTimer/20);
+        if(slot.clearTimer===1) burst(slot.x,slot.y,slot.color);
+        if(slot.clearTimer>20){
+          slot.clearing=false; slot.clearAlpha=1; slot.clearTimer=0;
+          slot.color=COLORS[Math.floor(Math.random()*COLORS.length)];
+          slot.stackH=Math.floor(Math.random()*3)+1;
+          slot.obstacle=Math.random()<0.1?LABELS[Math.floor(Math.random()*3)]:'';
+        }
+      }
+      drawHex3D(slot.x,slot.y,R,slot.color,slot.stackH,t,slot.phase,slot.obstacle,slot.clearAlpha);
+    });
+
+    // particles
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];
+      ctx.globalAlpha=p.life;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.color; ctx.fill();
+      p.x+=p.vx; p.y+=p.vy; p.vy+=.15; p.life-=.05; p.r*=.95;
+      if(p.life<=0) particles.splice(i,1);
+    }
+    ctx.globalAlpha=1;
+    t+=.025;
+    requestAnimationFrame(draw);
+  }
+
+  // auto-trigger clear animation
+  setInterval(()=>{
+    const available=layout.filter(s=>!s.clearing);
+    if(available.length>0){
+      const pick=available[Math.floor(Math.random()*available.length)];
+      pick.clearing=true;
+    }
+  },1200);
+
+  draw();
+})();
+</script>
+</body>
+</html>
